@@ -10,6 +10,10 @@ on:
     paths-ignore: ["**.md", "docs/**", "LICENSE", ".github/FUNDING.yml"]
 permissions:
   contents: read
+# a newer push to the same pull request stops the checks of the older one
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: macos-26
