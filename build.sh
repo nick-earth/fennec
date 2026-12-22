@@ -3,6 +3,7 @@
 # ./build.sh install    the same, then copies it to /Applications and opens it
 # ./build.sh release    signed and notarized by Apple, so it opens normally on any Mac (needs the one-time setup below)
 #                       (to publish one, use ./release.sh, which calls this)
+# ./build.sh scan       only compiles the app's code, once, for GitHub's code scanning (.github/workflows/codeql.yml)
 set -e
 cd "$(dirname "$0")"
 MODE="$1"
@@ -10,6 +11,14 @@ ID=earth.nick.fennec
 NAME=Fennec
 ARCHS="arm64 x86_64"
 FLAGS=""
+if [ "$MODE" = scan ]; then
+  # Code scanning studies every compile in great detail, which takes minutes each. It needs to see the app's code once:
+  # not the icon maker, and not a second time for Intel Macs.
+  mkdir -p build
+  swiftc -swift-version 5 -Onone -whole-module-optimization -target "$(uname -m)-apple-macos15.0" Sources/*.swift -o build/scan
+  rm -f build/scan
+  exit 0
+fi
 if [ "$MODE" = release ]; then
   # One-time setup: 1. a "Developer ID Application" certificate for team SWL693359D in the keychain
   # 2. the team's default App Store Connect API key saved for notarizing (one key for every app):
