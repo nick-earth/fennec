@@ -22,7 +22,7 @@ jobs:
   analyze:
     name: Scan ${{ matrix.language }}
     if: ${{ !github.event.repository.private }}   # code scanning is free for public repositories only
-    runs-on: ${{ matrix.language == 'swift' && 'macos-26' || 'ubuntu-latest' }}
+    runs-on: ${{ matrix.language == 'swift' && 'macos-26-intel' || 'ubuntu-latest' }}
     permissions:
       contents: read
       security-events: write   # to upload what it finds
