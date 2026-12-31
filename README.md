@@ -14,7 +14,7 @@
   <a href="https://ko-fi.com/nickearth"><img src="https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=ko-fi&logoColor=white" alt="Support on Ko-fi"></a>
 </p>
 
-Fennec sits in your menu bar with its ears up while something is playing. Click it to see every app that makes sound, each with its own volume, a mute button and a choice of output: music on the speakers, a call in your headphones, one noisy game turned down. It remembers what you chose for the next time each app plays.
+Fennec sits in your menu bar with its ears up while something is playing. Click it to see every app that makes sound, each with its own volume, a mute button and a choice of output: music on the speakers, a call in your headphones, one noisy game turned down. Clicking an app's icon mutes it too. It remembers what you chose for the next time each app plays.
 
 The Mac's alert sounds have the top row. They can follow your sound output, so they stop coming out of the laptop when your headphones are in.
 

@@ -100,7 +100,11 @@ struct Row<Icon: View, Outputs: View>: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            icon.frame(width: 26, height: 26)
+            // Mutes too, as a bigger target than the speaker. VoiceOver and the keyboard already have the speaker for that.
+            Button(action: toggleMute) { icon.frame(width: 26, height: 26).frame(height: rowHeight).contentShape(Rectangle()) }
+                .buttonStyle(.plain).focusable(false)
+                .help(muted ? "Unmute \(name)" : "Mute \(name)")
+                .accessibilityHidden(true)
             VStack(spacing: 0) {
                 HStack(spacing: 8) {
                     Text(name).font(.system(size: 13, weight: .medium)).lineLimit(1)
@@ -207,7 +211,7 @@ struct AlertRow: View {
     }
 }
 
-/// A slider like Control Center's: click or drag anywhere along it. The speaker at its start mutes.
+/// A slider like Control Center's: click or drag anywhere along it. The speaker at its start mutes, and so does the row's picture.
 struct VolumeBar: View {
     let name: String, volume: Double, muted: Bool
     let toggleMute: () -> Void, drag: (Double) -> Void, endDrag: () -> Void, nudge: (Double) -> Void
