@@ -10,22 +10,19 @@ extension Color {
 /// sounds come first, then apps, things running in the background, and macOS itself.
 struct PanelView: View {
     @ObservedObject var store: SoundStore
-    @State private var measured: CGFloat?
     static let width: CGFloat = 320
-    private static let mostHeight: CGFloat = 560, heading: CGFloat = 20, more: CGFloat = 24
+    private static let mostHeight: CGFloat = 560, heading: CGFloat = 20, more: CGFloat = 24, nothing: CGFloat = 126
 
     var body: some View {
         let shown = store.groups
         VStack(alignment: .leading, spacing: 0) {
             if store.permission != .allowed { ask }
             // Always the same scroll view, so opening the quiet list never swaps one layout for another mid-draw. Its height
-            // follows the rows as measured, and an estimate until they have been.
-            ScrollView {
-                groups(shown).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured = $0 }
-            }
+            // is added up rather than measured, which would only be known a draw later.
+            ScrollView { groups(shown) }
             .scrollBounceBehavior(.basedOnSize)
             .defaultScrollAnchor(.top) // growing keeps the top in place rather than jumping to the end
-            .frame(height: min(measured ?? height(shown), Self.mostHeight))
+            .frame(height: min(height(shown), Self.mostHeight))
         }
         .frame(width: Self.width)
     }
@@ -33,7 +30,7 @@ struct PanelView: View {
     private func height(_ shown: SoundStore.Groups) -> CGFloat {
         let apps = shown.apps.count, background = shown.background.count, system = shown.system.count
         return CGFloat(apps + background + system + 1) * rowHeight + CGFloat([apps, background, system].filter { $0 > 0 }.count) * Self.heading
-            + (shown.quiet > 0 ? Self.more : 0) + 12
+            + (apps + background == 0 ? Self.nothing : 0) + (shown.quiet > 0 ? Self.more : 0) + 12
     }
 
     private func groups(_ shown: SoundStore.Groups) -> some View {
@@ -49,7 +46,7 @@ struct PanelView: View {
                         Image(systemName: store.showQuietSystem ? "chevron.up" : "chevron.down").font(.system(size: 8, weight: .semibold))
                         Text(store.showQuietSystem ? "Hide quiet parts of macOS" : "\(shown.quiet) quiet \(shown.quiet == 1 ? "part" : "parts") of macOS").font(.system(size: 11))
                     }
-                    .foregroundStyle(.secondary).padding(.leading, 50).frame(maxWidth: .infinity, minHeight: Self.more, alignment: .leading).contentShape(Rectangle())
+                    .foregroundStyle(.secondary).padding(.leading, 50).frame(maxWidth: .infinity, alignment: .leading).frame(height: Self.more).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .focusable(false) // a click shouldn't focus it, or the list scrolls to follow it when the rows open above
@@ -89,7 +86,7 @@ struct PanelView: View {
             Text("All quiet").font(.system(size: 13, weight: .semibold))
             Text("Apps turn up here when they play something.").font(.system(size: 11)).foregroundStyle(.secondary)
         }
-        .frame(maxWidth: .infinity).padding(.top, 20).padding(.bottom, 14)
+        .frame(maxWidth: .infinity).frame(height: Self.nothing)
     }
 }
 

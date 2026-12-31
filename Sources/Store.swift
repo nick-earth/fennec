@@ -58,7 +58,7 @@ final class SoundStore: ObservableObject {
 
     #if SNAPSHOT
     /// Made-up data for pictures.
-    func show(_ s: Snapshot, _ c: [String: Choice], permission p: Permission.State = .allowed, alerts: Double = 1, alertOutput o: AlertOutput? = nil) { alertVolume = alerts; alertOutput = o; sound = s; choices = c; order = s.apps.map(\.id); permission = p }
+    func show(_ s: Snapshot, _ c: [String: Choice], permission p: Permission.State = .allowed, alerts: Double = 1, alertOutput o: AlertOutput? = nil) { alertVolume = alerts; alertOutput = o; sound = s; choices = c; order = s.apps.map(\.id); known = Set(order); permission = p }
     #endif
 
     // MARK: What to show
@@ -214,6 +214,7 @@ final class SoundStore: ObservableObject {
     /// The switch is in System Settings, which doesn't say when it's been flipped, so look again each second while the
     /// panel is open and for five minutes after it's been asked for. macOS takes a while to answer, so not on the main thread.
     private func checkPermission() {
+        guard engine != nil else { return } // made-up data for pictures and tests has a made-up answer too
         permissionCheck?.invalidate()
         permissionCheck = nil
         DispatchQueue.global(qos: .userInitiated).async {

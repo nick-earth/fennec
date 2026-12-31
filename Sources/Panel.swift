@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 /// The panel under the menu bar item. It behaves like the system's own: it opens without making Fennec
@@ -18,6 +19,8 @@ final class StatusPanel: NSObject, NSWindowDelegate {
     private let button: NSStatusBarButton
     private var window: Window?
     private var monitors: [Any] = []
+    private var changes: AnyCancellable?
+    private var wanted: CGFloat = 0             // how tall the content is now
     private static let corner: CGFloat = 16, gap: CGFloat = 5
 
     var isOpen: Bool { window != nil }
@@ -114,9 +117,12 @@ final class StatusPanel: NSObject, NSWindowDelegate {
 
         let content = PanelView(store: store)
             .fixedSize(horizontal: false, vertical: true)
-            // Resized on the next turn of the run loop, not in the middle of SwiftUI's update, which left the newly
-            // uncovered part of the panel undrawn.
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { [weak self] h in DispatchQueue.main.async { self?.fit(height: h) } }
+            // Not resized here, in the middle of SwiftUI's update, which left the newly uncovered part of the panel undrawn.
+            // fitBeforeDrawing does it first; this is only for a change it couldn't see coming.
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { [weak self] h in
+                self?.wanted = h
+                DispatchQueue.main.async { self?.fitIfNeeded() }
+            }
             .frame(maxHeight: .infinity, alignment: .top)
         let host = Host(rootView: AnyView(content))
         host.sizingOptions = .intrinsicContentSize // only to measure it: after this the window sets the size
@@ -124,7 +130,9 @@ final class StatusPanel: NSObject, NSWindowDelegate {
         host.sizingOptions = []
         window.contentView = Self.backdrop(for: host)
         self.window = window
+        wanted = height
         fit(height: height)
+        fitBeforeDrawing(host)
         // A quick fade in, to match the fade out.
         window.alphaValue = 0
         window.makeKeyAndOrderFront(nil)
@@ -148,6 +156,7 @@ final class StatusPanel: NSObject, NSWindowDelegate {
     @objc func close() {
         guard let window else { return }
         self.window = nil
+        changes = nil
         monitors.forEach(NSEvent.removeMonitor)
         monitors = []
         button.highlight(false)
@@ -169,6 +178,28 @@ final class StatusPanel: NSObject, NSWindowDelegate {
 
     private var buttonFrame: NSRect {
         button.window.map { $0.convertToScreen(button.convert(button.bounds, to: nil)) } ?? .zero
+    }
+
+    /// Rows that come or go change the panel's height. Both have to reach the screen together, or for a frame the rows sit in
+    /// a panel of the old size: the list jumps up as it opens and leaves a gap as it closes. So the moment a change is made,
+    /// before the run loop gets round to drawing it, the content is laid out and the window made to fit.
+    private func fitBeforeDrawing(_ host: NSView) {
+        var waiting = false
+        changes = store.objectWillChange.sink { [weak self, weak host] in
+            guard !waiting else { return }
+            waiting = true
+            RunLoop.main.perform(inModes: [.common]) {
+                waiting = false
+                MainActor.assumeIsolated {
+                    host?.layoutSubtreeIfNeeded()
+                    self?.fitIfNeeded()
+                }
+            }
+        }
+    }
+    private func fitIfNeeded() {
+        guard let window, window.frame.height != wanted.rounded(.up) else { return }
+        fit(height: wanted)
     }
 
     /// Hangs from the menu bar, lined up with the item and kept on screen.
