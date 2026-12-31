@@ -6,13 +6,13 @@ extension Color {
     static func fennec(_ a: CGFloat) -> Color { Color(nsColor: NSColor(cgColor: Art.palette.tint(a))!) }
 }
 
-/// The panel: a row for each app that makes sound, with its volume and where it plays, in groups: apps, things running
-/// in the background, and macOS itself, where the alert sounds are.
+/// The panel: a row for each app that makes sound, with its volume and where it plays. The Mac's alert
+/// sounds come first, then apps, things running in the background, and macOS itself.
 struct PanelView: View {
     @ObservedObject var store: SoundStore
     @State private var measured: CGFloat?
     static let width: CGFloat = 320
-    private static let mostHeight: CGFloat = 560, heading: CGFloat = 26, more: CGFloat = 28
+    private static let mostHeight: CGFloat = 560, heading: CGFloat = 20, more: CGFloat = 24
 
     var body: some View {
         let shown = store.groups
@@ -32,25 +32,24 @@ struct PanelView: View {
 
     private func height(_ shown: SoundStore.Groups) -> CGFloat {
         let apps = shown.apps.count, background = shown.background.count, system = shown.system.count
-        return CGFloat(apps + background + system + 1) * rowHeight + CGFloat(1 + (apps > 0 ? 1 : 0) + (background > 0 ? 1 : 0)) * Self.heading
+        return CGFloat(apps + background + system + 1) * rowHeight + CGFloat([apps, background, system].filter { $0 > 0 }.count) * Self.heading
             + (shown.quiet > 0 ? Self.more : 0) + 12
     }
 
     private func groups(_ shown: SoundStore.Groups) -> some View {
         VStack(alignment: .leading, spacing: 0) {
+            AlertRow(store: store)
             if shown.apps.isEmpty && shown.background.isEmpty { empty }
             group("Apps", shown.apps)
             group("Background", shown.background)
-            heading("System")
-            AlertRow(store: store)
-            rows(shown.system)
+            group("System", shown.system)
             if shown.quiet > 0 {
                 Button { store.showQuietSystem.toggle() } label: {
                     HStack(spacing: 4) {
                         Image(systemName: store.showQuietSystem ? "chevron.up" : "chevron.down").font(.system(size: 8, weight: .semibold))
                         Text(store.showQuietSystem ? "Hide quiet parts of macOS" : "\(shown.quiet) quiet \(shown.quiet == 1 ? "part" : "parts") of macOS").font(.system(size: 11))
                     }
-                    .foregroundStyle(.secondary).padding(.leading, 58).frame(maxWidth: .infinity, minHeight: Self.more, alignment: .leading).contentShape(Rectangle())
+                    .foregroundStyle(.secondary).padding(.leading, 50).frame(maxWidth: .infinity, minHeight: Self.more, alignment: .leading).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .focusable(false) // a click shouldn't focus it, or the list scrolls to follow it when the rows open above
@@ -104,8 +103,8 @@ struct Row<Icon: View, Outputs: View>: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            icon.frame(width: 34, height: 34)
-            VStack(spacing: 5) {
+            icon.frame(width: 26, height: 26)
+            VStack(spacing: 0) {
                 HStack(spacing: 8) {
                     Text(name).font(.system(size: 13, weight: .medium)).lineLimit(1)
                     Spacer(minLength: 8)
@@ -138,7 +137,7 @@ struct Row<Icon: View, Outputs: View>: View {
         .accessibilityLabel("\(name) output").accessibilityValue(device?.name ?? "None")
     }
 }
-private let rowHeight: CGFloat = 60
+private let rowHeight: CGFloat = 42
 
 /// One output in a row's menu.
 private func choose(_ d: Device, chosen: Bool, _ pick: @escaping () -> Void) -> some View {
@@ -149,8 +148,8 @@ private func choose(_ d: Device, chosen: Bool, _ pick: @escaping () -> Void) -> 
 struct Tile: View {
     let symbol: String
     var body: some View {
-        RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.primary.opacity(0.1)).frame(width: 28, height: 28)
-            .overlay(Image(systemName: symbol).font(.system(size: 14)).foregroundStyle(.secondary))
+        RoundedRectangle(cornerRadius: 5.5, style: .continuous).fill(Color.primary.opacity(0.1)).frame(width: 22, height: 22)
+            .overlay(Image(systemName: symbol).font(.system(size: 11)).foregroundStyle(.secondary))
     }
 }
 
@@ -216,7 +215,7 @@ struct VolumeBar: View {
     let name: String, volume: Double, muted: Bool
     let toggleMute: () -> Void, drag: (Double) -> Void, endDrag: () -> Void, nudge: (Double) -> Void
     @Environment(\.colorScheme) private var scheme
-    private static let height: CGFloat = 22
+    private static let height: CGFloat = 18
 
     var body: some View {
         HStack(spacing: 4) {
@@ -228,10 +227,10 @@ struct VolumeBar: View {
             .help(muted ? "Unmute \(name)" : "Mute \(name)")
             .accessibilityLabel(muted ? "Unmute \(name)" : "Mute \(name)")
             GeometryReader { g in
-                let knob: CGFloat = 14, span = g.size.width - knob, x = span * volume
+                let knob: CGFloat = 12, span = g.size.width - knob, x = span * volume
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.primary.opacity(0.12)).frame(height: 5)
-                    Capsule().fill(muted ? Color.primary.opacity(0.2) : Color.fennec(scheme == .dark ? 0.15 : 0)).frame(width: x + knob / 2, height: 5)
+                    Capsule().fill(Color.primary.opacity(0.12)).frame(height: 4)
+                    Capsule().fill(muted ? Color.primary.opacity(0.2) : Color.fennec(scheme == .dark ? 0.15 : 0)).frame(width: x + knob / 2, height: 4)
                     Circle().fill(.white).shadow(color: .black.opacity(0.3), radius: 1, y: 0.5).frame(width: knob, height: knob).offset(x: x)
                 }
                 .frame(height: g.size.height)
